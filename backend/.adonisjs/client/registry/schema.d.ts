@@ -91,6 +91,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/links_controller').default['store']>>>
     }
   }
+  'links.update': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/links/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/links_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/links_controller').default['update']>>>
+    }
+  }
   'links.destroy': {
     methods: ["DELETE"]
     pattern: '/api/v1/links/:id'
@@ -101,6 +113,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/links_controller').default['destroy']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/links_controller').default['destroy']>>>
+    }
+  }
+  'tags.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/tags'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['index']>>>
     }
   }
   'redirects.resolve_scoped': {

@@ -6,6 +6,7 @@ import type { Link } from "@/app/lib/api";
 
 const api = vi.hoisted(() => ({
   getLinks: vi.fn(),
+  getMyTags: vi.fn(),
   createLink: vi.fn(),
   updateLink: vi.fn(),
   deleteLink: vi.fn(),
@@ -49,6 +50,8 @@ describe("LinkDashboard", () => {
     api.createLink.mockReset();
     api.updateLink.mockReset();
     api.deleteLink.mockReset();
+    api.getMyTags.mockReset();
+    api.getMyTags.mockResolvedValue([]);
   });
 
   afterEach(cleanup);
@@ -106,6 +109,28 @@ describe("LinkDashboard", () => {
       destinationUrl: "https://example.com/fy26-roadmap",
     }));
     await waitFor(() => expect(screen.queryByText("Product roadmap")).toBeNull());
+  });
+
+  it("suggests my existing labels while typing and fills one in", async () => 
+  {
+    api.getLinks.mockResolvedValue([]);
+    api.getMyTags.mockResolvedValue([
+      { id: 1, name: "kubernetes", linkCount: 3},
+      { id: 2, name: "planning", linkCount: 1},
+    ]);
+
+    render(<LinkDashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: /new link/i
+    }));
+
+    await waitFor(() => expect(api.getMyTags).toHaveBeenCalled());
+
+    const input = screen.getByLabelText("Custom Labels (comma separated)") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "planning, ku" } });
+    fireEvent.click(await screen.findByRole("button", { name: "kubernetes" 
+    }));
+    
+    expect(input.value).toBe("planning, kubernetes, ");
   });
 
   it("renders script-shaped link content as safe text instead of HTML", async () => {

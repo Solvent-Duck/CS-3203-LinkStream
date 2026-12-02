@@ -7,6 +7,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import {
   type Link,
   getLinks,
+  getMyTags,
   createLink,
   updateLink,
   deleteLink,
@@ -14,12 +15,16 @@ import {
   API_BASE,
 } from "@/app/lib/api";
 import { cleanUserText } from "@/app/lib/safe-text";
+import LabelSuggestions from "@/app/components/LabelSuggestions";
+import { parseLabels } from "@/app/lib/custom-labels";
+import { parse } from "path";
 
 export default function LinkDashboard() {
   const { user, loading: authLoading, logout } = useAuth();
   const router = useRouter();
   const [links, setLinks] = useState<Link[]>([]);
   const [search, setSearch] = useState("");
+  const [myLabels, setMyLabels] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [showBrowserTip, setShowBrowserTip] = useState(false);
@@ -109,6 +114,16 @@ export default function LinkDashboard() {
     }
   }
 
+  // CustomLabels: load the user's exisiting labels for suggestions
+  async function loadMyLabels() {
+    try {
+      const tags = await getMyTags();
+      setMyLabels(tags.map((tag) => tag.name));
+    } catch {
+      setMyLabels([]);
+    }
+  }
+
   async function handleLinkCreation(e: React.FormEvent) {
     e.preventDefault();
     setCreating(true);
@@ -119,9 +134,7 @@ export default function LinkDashboard() {
         destinationUrl: newUrl,
         title: newTitle,
         description: newDescription || undefined,
-        tags: customLabels
-          ? customLabels.split(",").map((t) => t.trim().toLowerCase())
-          : undefined,
+        tags: customLabels ? parseLabels(customLabels) : undefined,
       });
       setNewSlug("");
       setNewUrl("");
@@ -155,6 +168,7 @@ export default function LinkDashboard() {
   }
 
   function startEditing(link: Link) {
+    void loadMyLabels();
     setEditingId(link.id);
     setEditSlug(link.slug);
     setEditUrl(link.destinationUrl);
@@ -180,9 +194,7 @@ export default function LinkDashboard() {
         destinationUrl: editUrl,
         title: editTitle,
         description: editDescription || undefined,
-        tags: editTags
-          ? editTags.split(",").map((tag) => tag.trim().toLowerCase())
-          : [],
+        tags: parseLabels(editTags),
       });
       setLinks((previous) =>
         previous.map((link) => (link.id === updatedLink.id ? updatedLink : link))
@@ -249,7 +261,10 @@ export default function LinkDashboard() {
           </div>
           <button
             className="button button-primary"
-            onClick={() => setShowCreate(!showCreate)}
+            onClick={() => {
+              if (!showCreate) void loadMyLabels();
+              setShowCreate(!showCreate);
+            }}
           >
             {showCreate ? "Cancel" : "&#xFF0B; New link"}
           </button>
@@ -390,6 +405,8 @@ export default function LinkDashboard() {
                     onChange={(e) => setCustomLabels(e.target.value)}
                     placeholder="planning, product"
                   />
+                  <LabelSuggestions value = {customLabels} labels={myLabels}
+                    onChange={setCustomLabels} />
                 </div>
               </div>
               <div>
@@ -437,6 +454,8 @@ export default function LinkDashboard() {
                 <div>
                   <label htmlFor="edit-tags">Custom Labels (comma separated)</label>
                   <input id="edit-tags" type="text" value={editTags} onChange={(e) => setEditTags(e.target.value)} />
+                  <LabelSuggestions value={editTags} labels={myLabels}
+                    onChange={setEditTags} />
                 </div>
               </div>
               <div>
