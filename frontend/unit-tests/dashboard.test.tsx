@@ -107,4 +107,55 @@ describe("LinkDashboard", () => {
     }));
     await waitFor(() => expect(screen.queryByText("Product roadmap")).toBeNull());
   });
+
+  it("shows Edit and Delete only on the signed-in user's own links", async () => {
+    const otherLink: Link = { ...createdLink, id: 8, slug: "someone-else", title: "Not mine", userId: 2 };
+    api.getLinks.mockResolvedValue([createdLink, otherLink]);
+
+    render(<LinkDashboard />);
+    await screen.findByText("Not mine");
+
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+    expect(screen.getAllByTitle("Delete link")).toHaveLength(1);
+  });
+
+  it("sends an empty description so the server clears it", async () => {
+    let links: Link[] = [createdLink];
+    api.getLinks.mockImplementation(async () => links);
+    api.updateLink.mockImplementation(async () => {
+      links = [{ ...createdLink, description: null }];
+      return links[0];
+    });
+
+    render(<LinkDashboard />);
+    await screen.findByText("Quarterly priorities");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Description (optional)"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(screen.queryByText("Quarterly priorities")).toBeNull());
+    expect(api.updateLink).toHaveBeenCalledWith(7, expect.objectContaining({ description: "" }));
+  });
+
+  it("offers to create an unknown shortcut after a not-found redirect", async () => {
+    window.history.replaceState(null, "", "/dashboard?search=new-docs&notFound=true");
+    api.getLinks.mockResolvedValue([]);
+
+    render(<LinkDashboard />);
+    await screen.findByText(/doesn.t exist yet/);
+    expect((screen.getByLabelText("Resource Search") as HTMLInputElement).value).toBe("new-docs");
+
+    fireEvent.click(screen.getByRole("button", { name: "Create it" }));
+    expect((screen.getByLabelText("Shortcut slug") as HTMLInputElement).value).toBe("new-docs");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("labels the new link button with a plus sign, not an HTML entity", async () => {
+    api.getLinks.mockResolvedValue([]);
+    render(<LinkDashboard />);
+
+    const button = await screen.findByRole("button", { name: /new link/i });
+    expect(button.textContent).toBe("\uFF0B New link");
+  });
 });

@@ -397,7 +397,9 @@ test.group('Sprint 1 / redirect resolution and click counting', (group) => {
     } as any)
     assert.equal(
       injectionGlobalRedirectUrl,
-      'http://localhost:3000/?search=' + encodeURIComponent("' OR '1'='1") + '&notFound=true'
+      'http://localhost:3000/dashboard?search=' +
+        encodeURIComponent("' OR '1'='1") +
+        '&notFound=true'
     )
 
     // 4. SQL injection payload in scoped redirect falls back to portal search
@@ -413,7 +415,9 @@ test.group('Sprint 1 / redirect resolution and click counting', (group) => {
     } as any)
     assert.equal(
       injectionScopedRedirectUrl,
-      'http://localhost:3000/?search=' + encodeURIComponent("' OR '1'='1") + '&notFound=true'
+      'http://localhost:3000/dashboard?search=' +
+        encodeURIComponent("' OR '1'='1") +
+        '&notFound=true'
     )
 
     let teamInjectionRedirectUrl = ''
@@ -428,7 +432,9 @@ test.group('Sprint 1 / redirect resolution and click counting', (group) => {
     } as any)
     assert.equal(
       teamInjectionRedirectUrl,
-      'http://localhost:3000/?search=' + encodeURIComponent('team-shortcut') + '&notFound=true'
+      'http://localhost:3000/dashboard?search=' +
+        encodeURIComponent('team-shortcut') +
+        '&notFound=true'
     )
   })
 })

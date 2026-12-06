@@ -232,6 +232,7 @@ The API is an AdonisJS 7 app and is not part of the Vercel workflow. Deploy it a
 | `SESSION_DRIVER` | `cookie` |
 | `DATABASE_URL` | Variable reference to the Postgres service. Preferred over discrete `DB_*` vars. |
 | `CORS_ORIGIN` | `https://project-wwc99.vercel.app` |
+| `FRONTEND_URL` | Optional. Web portal that unknown `go/` shortcuts redirect to (`/dashboard?search=...`). Defaults to `https://project-wwc99.vercel.app` in production. |
 | `DB_CONNECTION` | Optional. Production already defaults to `pg`. |
 | `DB_SSL` | Leave unset for the private URL. Set `true` only if `DATABASE_URL` is the public proxy. |
 

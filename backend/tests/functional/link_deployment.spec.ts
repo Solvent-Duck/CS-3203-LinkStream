@@ -3,6 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import Link from '#models/link'
 import Team from '#models/team'
+import TeamMember from '#models/team_member'
 import User from '#models/user'
 
 const TABLES = [
@@ -42,8 +43,12 @@ async function createOwner(email = 'owner@example.com') {
   })
 }
 
-async function createTeam(slug = 'platform', name = 'Platform') {
-  return Team.create({ name, slug, description: null })
+async function createTeam(slug = 'platform', name = 'Platform', member?: User) {
+  const team = await Team.create({ name, slug, description: null })
+  if (member) {
+    await TeamMember.create({ teamId: team.id, userId: member.id, role: 'member' })
+  }
+  return team
 }
 
 function validationFields(body: unknown) {
@@ -52,7 +57,7 @@ function validationFields(body: unknown) {
 }
 
 function portalFallback(slug: string) {
-  return `http://localhost:3000/?search=${encodeURIComponent(slug)}&notFound=true`
+  return `http://localhost:3000/dashboard?search=${encodeURIComponent(slug)}&notFound=true`
 }
 
 test.group('Link deployment / creating short links', (group) => {
@@ -163,8 +168,8 @@ test.group('Link deployment / creating short links', (group) => {
 
   test('allows the same alias in a different team scope', async ({ client, assert }) => {
     const user = await createOwner()
-    const platform = await createTeam('platform', 'Platform')
-    const sprint = await createTeam('sprint', 'Sprint')
+    const platform = await createTeam('platform', 'Platform', user)
+    const sprint = await createTeam('sprint', 'Sprint', user)
 
     const first = await client
       .post('/api/v1/links')
@@ -330,7 +335,7 @@ test.group('Link deployment / creating short links', (group) => {
 
   test('rejects a duplicate alias inside the same team', async ({ client, assert }) => {
     const user = await createOwner()
-    const team = await createTeam()
+    const team = await createTeam('platform', 'Platform', user)
     const payload = {
       slug: 'board',
       destinationUrl: DESTINATION,
@@ -387,7 +392,7 @@ test.group('Link deployment / resolving short links', (group) => {
 
   test('redirects a team shortcut through /go/:teamSlug/:linkSlug', async ({ client, assert }) => {
     const user = await createOwner()
-    const team = await createTeam('sprint', 'Sprint')
+    const team = await createTeam('sprint', 'Sprint', user)
     const created = await client
       .post('/api/v1/links')
       .json({
@@ -412,7 +417,7 @@ test.group('Link deployment / resolving short links', (group) => {
     assert,
   }) => {
     const user = await createOwner()
-    const team = await createTeam('sprint', 'Sprint')
+    const team = await createTeam('sprint', 'Sprint', user)
     await client
       .post('/api/v1/links')
       .json({
@@ -531,5 +536,173 @@ test.group('Link deployment / resolving short links', (group) => {
 
     const link = await Link.findByOrFail('slug', 'API-Docs')
     assert.equal(Number(link.clickCount), 1)
+  })
+})
+
+test.group('Link deployment / ownership and teams', (group) => {
+  isolateDatabase(group)
+
+  async function createLinkAs(user: User, slug = 'roadmap') {
+    return Link.create({
+      slug,
+      destinationUrl: DESTINATION,
+      title: 'Roadmap',
+      description: 'Q1 plan',
+      teamId: null,
+      userId: user.id,
+      isActive: true,
+      healthStatus: 'healthy',
+      clickCount: 0,
+    })
+  }
+
+  test('rejects an edit from a user who did not create the shortcut', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createOwner()
+    const other = await createOwner('other@example.com')
+    const link = await createLinkAs(owner)
+
+    const response = await client
+      .patch(`/api/v1/links/${link.id}`)
+      .json({ destinationUrl: 'https://attacker.example/phish' })
+      .loginAs(other)
+
+    response.assertForbidden()
+    await link.refresh()
+    assert.equal(link.destinationUrl, DESTINATION)
+  })
+
+  test('rejects a delete from a user who did not create the shortcut', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createOwner()
+    const other = await createOwner('other@example.com')
+    const link = await createLinkAs(owner)
+
+    const response = await client.delete(`/api/v1/links/${link.id}`).loginAs(other)
+
+    response.assertForbidden()
+    await link.refresh()
+    assert.isNull(link.deletedAt)
+  })
+
+  test('lets the creator edit and delete their shortcut', async ({ client }) => {
+    const owner = await createOwner()
+    const link = await createLinkAs(owner)
+
+    const edited = await client
+      .patch(`/api/v1/links/${link.id}`)
+      .json({ title: 'Roadmap v2' })
+      .loginAs(owner)
+    edited.assertOk()
+    edited.assertBodyContains({ title: 'Roadmap v2' })
+
+    const deleted = await client.delete(`/api/v1/links/${link.id}`).loginAs(owner)
+    deleted.assertOk()
+
+    const again = await client.delete(`/api/v1/links/${link.id}`).loginAs(owner)
+    again.assertNotFound()
+  })
+
+  test('clears the description when an empty string is sent', async ({ client }) => {
+    const owner = await createOwner()
+    const link = await createLinkAs(owner)
+
+    const response = await client
+      .patch(`/api/v1/links/${link.id}`)
+      .json({ description: '' })
+      .loginAs(owner)
+
+    response.assertOk()
+    response.assertBodyContains({ description: null })
+  })
+
+  test('rejects creating a shortcut in a team the user is not in', async ({ client, assert }) => {
+    const user = await createOwner()
+    const team = await createTeam('sprint', 'Sprint')
+
+    const response = await client
+      .post('/api/v1/links')
+      .json({ slug: 'tasks', destinationUrl: DESTINATION, title: 'Tasks', teamId: team.id })
+      .loginAs(user)
+
+    response.assertForbidden()
+    assert.isNull(await Link.findBy('slug', 'tasks'))
+  })
+
+  test('rejects a team id that does not exist without a server error', async ({ client }) => {
+    const user = await createOwner()
+
+    const response = await client
+      .post('/api/v1/links')
+      .json({ slug: 'tasks', destinationUrl: DESTINATION, title: 'Tasks', teamId: 999 })
+      .loginAs(user)
+
+    response.assertForbidden()
+  })
+})
+
+test.group('Link deployment / aliases with slashes', (group) => {
+  isolateDatabase(group)
+
+  async function createGlobal(user: User, slug: string, destination = DESTINATION) {
+    return Link.create({
+      slug,
+      destinationUrl: destination,
+      title: slug,
+      description: null,
+      teamId: null,
+      userId: user.id,
+      isActive: true,
+      healthStatus: 'healthy',
+      clickCount: 0,
+    })
+  }
+
+  test('redirects a global alias with one slash', async ({ client, assert }) => {
+    const user = await createOwner()
+    await createGlobal(user, 'eng/onboard')
+
+    const response = await client.get('/go/eng/onboard').redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', DESTINATION)
+    const link = await Link.findByOrFail('slug', 'eng/onboard')
+    assert.equal(Number(link.clickCount), 1)
+  })
+
+  test('redirects a global alias with several slashes', async ({ client }) => {
+    const user = await createOwner()
+    await createGlobal(user, 'eng/docs/setup')
+
+    const response = await client.get('/go/eng/docs/setup').redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', DESTINATION)
+  })
+
+  test('prefers a team shortcut over a global alias with the same path', async ({ client }) => {
+    const user = await createOwner()
+    const team = await createTeam('sprint', 'Sprint', user)
+    await createGlobal(user, 'sprint/tasks', 'https://global.example.com/')
+    const teamLink = await client
+      .post('/api/v1/links')
+      .json({ slug: 'tasks', destinationUrl: DESTINATION, title: 'Tasks', teamId: team.id })
+      .loginAs(user)
+    teamLink.assertCreated()
+
+    const response = await client.get('/go/sprint/tasks').redirects(0)
+
+    response.assertHeader('location', DESTINATION)
+  })
+
+  test('sends an unknown deep alias to the portal', async ({ client }) => {
+    const response = await client.get('/go/a/b/c').redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', portalFallback('a/b/c'))
   })
 })

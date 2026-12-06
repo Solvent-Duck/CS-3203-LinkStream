@@ -57,3 +57,6 @@ router.get('/go/:teamSlug/:linkSlug', [RedirectsController, 'resolveScoped'])
 
 // Global redirect: http://go/api-docs
 router.get('/go/:linkSlug', [RedirectsController, 'resolveGlobal'])
+
+// Deeper aliases: http://go/eng/docs/setup
+router.get('/go/*', [RedirectsController, 'resolvePath'])

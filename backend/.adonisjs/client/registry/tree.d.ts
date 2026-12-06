@@ -22,10 +22,12 @@ export interface ApiDefinition {
     index: typeof routes['links.index']
     show: typeof routes['links.show']
     store: typeof routes['links.store']
+    update: typeof routes['links.update']
     destroy: typeof routes['links.destroy']
   }
   redirects: {
     resolveScoped: typeof routes['redirects.resolve_scoped']
     resolveGlobal: typeof routes['redirects.resolve_global']
+    resolvePath: typeof routes['redirects.resolve_path']
   }
 }

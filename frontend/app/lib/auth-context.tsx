@@ -15,6 +15,7 @@ import {
   signup as apiSignup,
   logout as apiLogout,
   clearToken,
+  ApiError,
 } from "./api";
 
 interface AuthContextValue {
@@ -46,7 +47,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     getProfile()
       .then(setUser)
-      .catch(() => clearToken())
+      .catch((err) => {
+        // Only a rejected token signs the user out; a network error or a
+        // backend restart keeps the token for the next page load.
+        if (err instanceof ApiError && err.status === 401) clearToken();
+      })
       .finally(() => setLoading(false));
   }, []);
 
