@@ -158,4 +158,15 @@ describe("LinkDashboard", () => {
     const button = await screen.findByRole("button", { name: /new link/i });
     expect(button.textContent).toBe("\uFF0B New link");
   });
+
+  it("renders script-shaped link content as safe text instead of HTML", async () => {
+    const hostileTitle = '<img src=x onerror="window.__xss = true">';
+    api.getLinks.mockResolvedValue([{ ...createdLink, title: hostileTitle }]);
+
+    render(<LinkDashboard />);
+
+    await screen.findByText(hostileTitle);
+    expect(document.querySelector("img")).toBeNull();
+    expect((window as typeof window & { __xss?: boolean }).__xss).toBeUndefined();
+  });
 });
