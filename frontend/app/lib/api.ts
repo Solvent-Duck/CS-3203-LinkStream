@@ -165,7 +165,7 @@ export async function updateLink(
     slug: string;
     destinationUrl: string;
     title: string;
-    description?: string;
+    description?: string | null;
     tags?: string[];
   }
 ) {

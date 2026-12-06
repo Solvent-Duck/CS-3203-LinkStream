@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
 import { ApiError } from "@/app/lib/api";
+import { safeNextPath } from "@/app/lib/next-path";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -20,7 +21,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(email, password);
-      router.push("/dashboard");
+      router.push(safeNextPath());
     } catch (err) {
       if (err instanceof ApiError) {
         const data = err.data as { errors?: { message: string }[] };

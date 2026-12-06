@@ -48,6 +48,12 @@ const routes = {
     tokens: [{"old":"/api/v1/links","type":0,"val":"api","end":""},{"old":"/api/v1/links","type":0,"val":"v1","end":""},{"old":"/api/v1/links","type":0,"val":"links","end":""}],
     types: placeholder as Registry['links.store']['types'],
   },
+  'links.update': {
+    methods: ["PATCH"],
+    pattern: '/api/v1/links/:id',
+    tokens: [{"old":"/api/v1/links/:id","type":0,"val":"api","end":""},{"old":"/api/v1/links/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/links/:id","type":0,"val":"links","end":""},{"old":"/api/v1/links/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['links.update']['types'],
+  },
   'links.destroy': {
     methods: ["DELETE"],
     pattern: '/api/v1/links/:id',
@@ -65,6 +71,12 @@ const routes = {
     pattern: '/go/:linkSlug',
     tokens: [{"old":"/go/:linkSlug","type":0,"val":"go","end":""},{"old":"/go/:linkSlug","type":1,"val":"linkSlug","end":""}],
     types: placeholder as Registry['redirects.resolve_global']['types'],
+  },
+  'redirects.resolve_path': {
+    methods: ["GET","HEAD"],
+    pattern: '/go/*',
+    tokens: [{"old":"/go/*","type":0,"val":"go","end":""},{"old":"/go/*","type":2,"val":"*","end":""}],
+    types: placeholder as Registry['redirects.resolve_path']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

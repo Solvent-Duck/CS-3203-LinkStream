@@ -91,6 +91,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/links_controller').default['store']>>>
     }
   }
+  'links.update': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/links/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/links_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/links_controller').default['update']>>>
+    }
+  }
   'links.destroy': {
     methods: ["DELETE"]
     pattern: '/api/v1/links/:id'
@@ -125,6 +137,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/redirects_controller').default['resolveGlobal']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/redirects_controller').default['resolveGlobal']>>>
+    }
+  }
+  'redirects.resolve_path': {
+    methods: ["GET","HEAD"]
+    pattern: '/go/*'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { '*': ParamValue[] }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/redirects_controller').default['resolvePath']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/redirects_controller').default['resolvePath']>>>
     }
   }
 }
