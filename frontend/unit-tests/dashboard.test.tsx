@@ -133,6 +133,26 @@ describe("LinkDashboard", () => {
     expect(input.value).toBe("planning, kubernetes, ");
   });
 
+    it("shows label errors while typing and blocks Create link", async () => {
+    api.getLinks.mockResolvedValue([]);
+
+    render(<LinkDashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: /new link/i }));
+    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
+      target: { value: "a, planning" },
+    });
+
+    expect(screen.getByRole("alert").textContent).toContain('"a" is too short');
+    expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
+      target: { value: "ab, planning" },
+    });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("renders script-shaped link content as safe text instead of HTML", async () => {
     const hostileTitle = '<img src=x onerror="window.__xss = true">';
     api.getLinks.mockResolvedValue([{ ...createdLink, title: hostileTitle }]);

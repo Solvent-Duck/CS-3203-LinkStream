@@ -16,7 +16,8 @@ import {
 } from "@/app/lib/api";
 import { cleanUserText } from "@/app/lib/safe-text";
 import LabelSuggestions from "@/app/components/LabelSuggestions";
-import { parseLabels } from "@/app/lib/custom-labels";
+import LabelErrors from "@/app/components/LabelErrors";
+import { labelErrors, parseLabels } from "@/app/lib/custom-labels";
 import { parse } from "path";
 
 export default function LinkDashboard() {
@@ -113,6 +114,10 @@ export default function LinkDashboard() {
       setTimeout(() => setCopiedId(null), 2000);
     }
   }
+
+  // CustomLabels: check labels while typing
+  const createLabelErrors = labelErrors(customLabels);
+  const editLabelErrors = labelErrors(editTags);
 
   // CustomLabels: load the user's exisiting labels for suggestions
   async function loadMyLabels() {
@@ -407,6 +412,7 @@ export default function LinkDashboard() {
                   />
                   <LabelSuggestions value = {customLabels} labels={myLabels}
                     onChange={setCustomLabels} />
+                    <LabelErrors errors = {createLabelErrors} />
                 </div>
               </div>
               <div>
@@ -422,7 +428,7 @@ export default function LinkDashboard() {
               <button
                 className="button button-primary"
                 type="submit"
-                disabled={creating}
+                disabled={creating || createLabelErrors.length > 0}
                 style={{ marginTop: 16 }}
               >
                 {creating ? "Creating..." : "Create link"}
@@ -456,13 +462,14 @@ export default function LinkDashboard() {
                   <input id="edit-tags" type="text" value={editTags} onChange={(e) => setEditTags(e.target.value)} />
                   <LabelSuggestions value={editTags} labels={myLabels}
                     onChange={setEditTags} />
+                    <LabelErrors errors = {editLabelErrors} />
                 </div>
               </div>
               <div>
                 <label htmlFor="edit-desc">Description (optional)</label>
                 <input id="edit-desc" type="text" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
               </div>
-              <button className="button button-primary" type="submit" disabled={saving} style={{ marginTop: 16 }}>
+              <button className="button button-primary" type="submit" disabled={saving || editLabelErrors.length > 0} style={{ marginTop: 16 }}>
                 {saving ? "Saving..." : "Save changes"}
               </button>
               <button className="button" type="button" onClick={stopEditing} style={{ marginTop: 16, marginLeft: 8 }}>

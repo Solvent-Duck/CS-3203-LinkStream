@@ -461,6 +461,7 @@ em { font-style: normal; color: #36aa91 }
 .label-suggestions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px }
 .label-suggestions .link-tag { border: 1px solid transparent; cursor: pointer }
 .label-suggestions .link-tag:hover { border-color: #2da88f }
+.label-errors { margin: 6px 0 0; padding-left: 18px; color: #c0392b; font-size: 12px }
 .link-delete { background: none; border: 1px solid transparent; border-radius: 8px; width: 32px; height: 32px; font-size: 18px; color: #ccc; display: flex; align-items: center; justify-content: center; transition: all .15s; flex: none; cursor: pointer }
 .link-delete:hover { border-color: #fecaca; color: #b91c1c; background: #fef2f2 }
 .link-edit { background: none; border: 1px solid #d5e3de; border-radius: 8px; padding: 6px 10px; color: #1f7a67; font-weight: 700; cursor: pointer }

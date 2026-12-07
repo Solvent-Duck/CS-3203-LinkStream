@@ -74,3 +74,42 @@ test.group('CustomLabels / list my labels', (group) => {
     response.assertUnauthorized()
   })
 })
+
+
+test.group('CustomLabels / label rules', (group) => {
+  isolateDatabase(group)
+
+  test('rejects a label with a space in it', async ({ client, assert }) => {
+    const me = await createUser('me@example.com')
+
+    const response = await client
+      .post('/api/v1/links')
+      .json({
+        slug: 'spaced-label',
+        destinationUrl: 'https://example.com',
+        title: 'Spaced label',
+        tags: ['dev ops'],
+      })
+      .loginAs(me)
+
+    response.assertStatus(422)
+    assert.isNull(await Link.findBy('slug', 'spaced-label'))
+  })
+
+  test('still accepts labels with spaces around them', async ({ client }) => {
+    const me = await createUser('me@example.com')
+
+    const response = await client
+      .post('/api/v1/links')
+      .json({
+        slug: 'trimmed-label',
+        destinationUrl: 'https://example.com',
+        title: 'Trimmed label',
+        tags: ['  DevOps '],
+      })
+      .loginAs(me)
+
+    response.assertCreated()
+    response.assertBodyContains({ tags: [{ name: 'devops' }] })
+  })
+})
