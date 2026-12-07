@@ -3,6 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import Link from '#models/link'
 import Tag from '#models/tag'
 import User from '#models/user'
+import { MAX_TAGS_PER_LINK } from '#validators/tag'
 
 const TABLES = [
   'link_tags',
@@ -111,5 +112,27 @@ test.group('CustomLabels / label rules', (group) => {
 
     response.assertCreated()
     response.assertBodyContains({ tags: [{ name: 'devops' }] })
+  })
+})
+
+test.group('CustomLabels / limits (CWE-770)', (group) => {
+  isolateDatabase(group)
+
+  test('rejects a link with too many labels and saves nothing', async ({ client, assert }) => {
+    const me = await createUser('me@example.com')
+
+    const response = await client
+      .post('/api/v1/links')
+      .json({
+        slug: 'too-many-labels',
+        destinationUrl: 'https://example.com',
+        title: 'Too many labels',
+        tags: Array.from({ length: MAX_TAGS_PER_LINK + 1 }, (_, i) => `tag${i}`),
+      })
+      .loginAs(me)
+
+    response.assertStatus(422)
+    assert.isNull(await Link.findBy('slug', 'too-many-labels'))
+    assert.isNull(await Tag.findBy('name', 'tag0'))
   })
 })
