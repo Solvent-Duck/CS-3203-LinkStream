@@ -6,6 +6,7 @@ import type { Link } from "@/app/lib/api";
 
 const api = vi.hoisted(() => ({
   getLinks: vi.fn(),
+  getMyTags: vi.fn(),
   createLink: vi.fn(),
   updateLink: vi.fn(),
   deleteLink: vi.fn(),
@@ -49,9 +50,73 @@ describe("LinkDashboard", () => {
     api.createLink.mockReset();
     api.updateLink.mockReset();
     api.deleteLink.mockReset();
+    api.getMyTags.mockReset();
+    api.getMyTags.mockResolvedValue([]);
   });
 
   afterEach(cleanup);
+  
+  it("suggests my existing labels while typing and fills one in", async () => {
+    api.getLinks.mockResolvedValue([]);
+    api.getMyTags.mockResolvedValue([
+      { id: 1, name: "kubernetes", linkCount: 3 },
+      { id: 2, name: "planning", linkCount: 1 },
+    ]);
+
+    render(<LinkDashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: /new link/i }));
+    await waitFor(() => expect(api.getMyTags).toHaveBeenCalled());
+
+    const input = screen.getByLabelText("Custom Labels (comma separated)") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "planning, ku" } });
+    fireEvent.click(await screen.findByRole("button", { name: "kubernetes" }));
+
+    expect(input.value).toBe("planning, kubernetes, ");
+  });
+
+  it("saves an edit after picking a suggested label", async () => {
+    api.getLinks.mockResolvedValue([createdLink]);
+    api.getMyTags.mockResolvedValue([{ id: 3, name: "kubernetes", linkCount: 1 }]);
+    api.updateLink.mockResolvedValue(createdLink);
+
+    render(<LinkDashboard />);
+    await screen.findByText("Product roadmap");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
+      target: { value: "planning, ku" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "kubernetes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    // The suggestion leaves a trailing comma; it must not become an empty label.
+    await waitFor(() =>
+      expect(api.updateLink).toHaveBeenCalledWith(
+        7,
+        expect.objectContaining({ tags: ["planning", "kubernetes"] })
+      )
+    );
+  });
+
+  it("shows label errors while typing and blocks Create link", async () => {
+    api.getLinks.mockResolvedValue([]);
+
+    render(<LinkDashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: /new link/i }));
+    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
+      target: { value: "a, planning" },
+    });
+
+    expect(screen.getByRole("alert").textContent).toContain('"a" is too short');
+    expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
+      target: { value: "ab, planning" },
+    });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(false);
+  });
 
   it("creates, displays, and edits a dashboard link", async () => {
     let links: Link[] = [];

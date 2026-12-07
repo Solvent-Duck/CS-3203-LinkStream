@@ -25,6 +25,9 @@ export interface ApiDefinition {
     update: typeof routes['links.update']
     destroy: typeof routes['links.destroy']
   }
+  tags: {
+    index: typeof routes['tags.index']
+  }
   redirects: {
     resolveScoped: typeof routes['redirects.resolve_scoped']
     resolveGlobal: typeof routes['redirects.resolve_global']

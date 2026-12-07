@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import Link from '#models/link'
 import TeamMember from '#models/team_member'
 import vine from '@vinejs/vine'
-import { tagNameSchema } from '#validators/tag'
+import { tagListSchema } from '#validators/tag'
 import { destinationUrlSchema, linkSlugSchema, linkTitleSchema } from '#validators/link'
 import {
   createLink,
@@ -61,7 +61,7 @@ export default class LinksController {
         title: linkTitleSchema(),
         description: vine.string().trim().optional(),
         teamId: vine.number().optional(),
-        tags: vine.array(tagNameSchema()).distinct().optional(),
+        tags: tagListSchema().optional(),
       })
     )
 
@@ -125,7 +125,7 @@ export default class LinksController {
         title: linkTitleSchema().optional(),
         // null (an empty string after body parsing) clears the description.
         description: vine.string().trim().nullable().optional(),
-        tags: vine.array(tagNameSchema()).distinct().optional(),
+        tags: tagListSchema().optional(),
       })
     )
 

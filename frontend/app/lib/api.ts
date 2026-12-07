@@ -177,3 +177,14 @@ export async function deleteLink(id: number) {
     method: "DELETE",
   });
 }
+
+// CustomLabels (stored as tags in the backend)
+export interface TagSummary {
+  id: number;
+  name: string;
+  linkCount: number;
+}
+
+export async function getMyTags() {
+  return api<TagSummary[]>("/api/v1/tags");
+}

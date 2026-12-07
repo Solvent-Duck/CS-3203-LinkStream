@@ -13,6 +13,7 @@ import { controllers } from '#generated/controllers'
 
 const RedirectsController = () => import('#controllers/redirects_controller')
 const LinksController = () => import('#controllers/links_controller')
+const TagsController = () => import('#controllers/tags_controller')
 
 router.get('/', () => {
   return { hello: 'world' }
@@ -46,6 +47,8 @@ router
         router.post('/links', [LinksController, 'store']) // Create new shortcut
         router.patch('/links/:id', [LinksController, 'update']) // Edit a shortcut
         router.delete('/links/:id', [LinksController, 'destroy']) // Soft/hard delete
+        // CustomLabels: only reads or changes links owned by the logged-in user
+        router.get('/tags', [TagsController, 'index']) // List the logged-in user's labels with link counts
       })
       .use(middleware.auth())
   })

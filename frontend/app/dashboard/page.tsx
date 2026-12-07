@@ -7,6 +7,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import {
   type Link,
   getLinks,
+  getMyTags,
   createLink,
   updateLink,
   deleteLink,
@@ -15,12 +16,16 @@ import {
 } from "@/app/lib/api";
 import { loginUrlForCurrentPage } from "@/app/lib/next-path";
 import { cleanUserText } from "@/app/lib/safe-text";
+import LabelSuggestions from "@/app/components/LabelSuggestions";
+import LabelErrors from "@/app/components/LabelErrors";
+import { labelErrors, parseLabels } from "@/app/lib/custom-labels";
 
 export default function LinkDashboard() {
   const { user, loading: authLoading, logout } = useAuth();
   const router = useRouter();
   const [links, setLinks] = useState<Link[]>([]);
   const [search, setSearch] = useState("");
+  const [myLabels, setMyLabels] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [showBrowserTip, setShowBrowserTip] = useState(false);
@@ -131,6 +136,20 @@ export default function LinkDashboard() {
     }
   }
 
+  // CustomLabels: check labels while typing
+  const createLabelErrors = labelErrors(customLabels);
+  const editLabelErrors = labelErrors(editTags);
+
+  // CustomLabels: load the user's exisiting labels for suggestions
+  async function loadMyLabels() {
+    try {
+      const tags = await getMyTags();
+      setMyLabels(tags.map((tag) => tag.name));
+    } catch {
+      setMyLabels([]);
+    }
+  }
+
   async function handleLinkCreation(e: React.FormEvent) {
     e.preventDefault();
     setCreating(true);
@@ -141,9 +160,7 @@ export default function LinkDashboard() {
         destinationUrl: newUrl,
         title: newTitle,
         description: newDescription || undefined,
-        tags: customLabels
-          ? customLabels.split(",").map((t) => t.trim().toLowerCase())
-          : undefined,
+        tags: customLabels ? parseLabels(customLabels) : undefined,
       });
       setNewSlug("");
       setNewUrl("");
@@ -178,6 +195,7 @@ export default function LinkDashboard() {
   }
 
   function startEditing(link: Link) {
+    void loadMyLabels();
     setEditingId(link.id);
     setEditSlug(link.slug);
     setEditUrl(link.destinationUrl);
@@ -204,9 +222,9 @@ export default function LinkDashboard() {
         title: editTitle,
         // An empty string clears the description on the server.
         description: editDescription,
-        tags: editTags
-          ? editTags.split(",").map((tag) => tag.trim().toLowerCase())
-          : [],
+        // Same parsing as the create form: skips the empty entry a trailing
+        // comma leaves (picking a suggestion adds one). Empty input clears labels.
+        tags: parseLabels(editTags),
       });
       setLinks((previous) =>
         previous.map((link) => (link.id === updatedLink.id ? updatedLink : link))
@@ -273,7 +291,10 @@ export default function LinkDashboard() {
           </div>
           <button
             className="button button-primary"
-            onClick={() => setShowCreate(!showCreate)}
+            onClick={() => {
+              if (!showCreate) void loadMyLabels();
+              setShowCreate(!showCreate);
+            }}
           >
             {showCreate ? "Cancel" : "\uFF0B New link"}
           </button>
@@ -414,6 +435,9 @@ export default function LinkDashboard() {
                     onChange={(e) => setCustomLabels(e.target.value)}
                     placeholder="planning, product"
                   />
+                  <LabelSuggestions value = {customLabels} labels={myLabels}
+                    onChange={setCustomLabels} />
+                    <LabelErrors errors = {createLabelErrors} />
                 </div>
               </div>
               <div>
@@ -429,7 +453,7 @@ export default function LinkDashboard() {
               <button
                 className="button button-primary"
                 type="submit"
-                disabled={creating}
+                disabled={creating || createLabelErrors.length > 0}
                 style={{ marginTop: 16 }}
               >
                 {creating ? "Creating..." : "Create link"}
@@ -461,13 +485,16 @@ export default function LinkDashboard() {
                 <div>
                   <label htmlFor="edit-tags">Custom Labels (comma separated)</label>
                   <input id="edit-tags" type="text" value={editTags} onChange={(e) => setEditTags(e.target.value)} />
+                  <LabelSuggestions value={editTags} labels={myLabels}
+                    onChange={setEditTags} />
+                    <LabelErrors errors = {editLabelErrors} />
                 </div>
               </div>
               <div>
                 <label htmlFor="edit-desc">Description (optional)</label>
                 <input id="edit-desc" type="text" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
               </div>
-              <button className="button button-primary" type="submit" disabled={saving} style={{ marginTop: 16 }}>
+              <button className="button button-primary" type="submit" disabled={saving || editLabelErrors.length > 0} style={{ marginTop: 16 }}>
                 {saving ? "Saving..." : "Save changes"}
               </button>
               <button className="button" type="button" onClick={stopEditing} style={{ marginTop: 16, marginLeft: 8 }}>

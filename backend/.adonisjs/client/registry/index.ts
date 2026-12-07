@@ -60,6 +60,12 @@ const routes = {
     tokens: [{"old":"/api/v1/links/:id","type":0,"val":"api","end":""},{"old":"/api/v1/links/:id","type":0,"val":"v1","end":""},{"old":"/api/v1/links/:id","type":0,"val":"links","end":""},{"old":"/api/v1/links/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['links.destroy']['types'],
   },
+  'tags.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/tags',
+    tokens: [{"old":"/api/v1/tags","type":0,"val":"api","end":""},{"old":"/api/v1/tags","type":0,"val":"v1","end":""},{"old":"/api/v1/tags","type":0,"val":"tags","end":""}],
+    types: placeholder as Registry['tags.index']['types'],
+  },
   'redirects.resolve_scoped': {
     methods: ["GET","HEAD"],
     pattern: '/go/:teamSlug/:linkSlug',

@@ -115,6 +115,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/links_controller').default['destroy']>>>
     }
   }
+  'tags.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/tags'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['index']>>>
+    }
+  }
   'redirects.resolve_scoped': {
     methods: ["GET","HEAD"]
     pattern: '/go/:teamSlug/:linkSlug'

@@ -9,4 +9,5 @@ export const controllers = {
   NewAccount: () => import('#controllers/new_account_controller'),
   Profile: () => import('#controllers/profile_controller'),
   Redirects: () => import('#controllers/redirects_controller'),
+  Tags: () => import('#controllers/tags_controller'),
 }

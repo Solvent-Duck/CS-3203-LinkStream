@@ -47,14 +47,18 @@ export async function findSlugConflict(slug: string, teamId: number | null, excl
 
 /**
  * Resolves tag names to ids, creating missing tags (stored lowercase).
+ * CWE-770: one lookup for all tags instead of one query per tag.
  */
 export async function resolveTagIds(tagNames: string[]) {
-  const tagIds: number[] = []
-  for (const tagName of tagNames) {
-    const tag = await Tag.firstOrCreate({ name: tagName.toLowerCase() })
-    tagIds.push(tag.id)
+  const names = [...new Set(tagNames.map((name) => name.toLowerCase()))]
+  if (names.length === 0) {
+    return []
   }
-  return tagIds
+  const tags = await Tag.fetchOrCreateMany(
+    'name',
+    names.map((name) => ({ name }))
+  )
+  return tags.map((tag) => tag.id)
 }
 
 /**
