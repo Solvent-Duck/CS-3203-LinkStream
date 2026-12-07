@@ -78,6 +78,12 @@ const routes = {
     tokens: [{"old":"/go/:linkSlug","type":0,"val":"go","end":""},{"old":"/go/:linkSlug","type":1,"val":"linkSlug","end":""}],
     types: placeholder as Registry['redirects.resolve_global']['types'],
   },
+  'redirects.resolve_path': {
+    methods: ["GET","HEAD"],
+    pattern: '/go/*',
+    tokens: [{"old":"/go/*","type":0,"val":"go","end":""},{"old":"/go/*","type":2,"val":"*","end":""}],
+    types: placeholder as Registry['redirects.resolve_path']['types'],
+  },
 } as const satisfies Record<string, AdonisEndpoint>
 
 export { routes }

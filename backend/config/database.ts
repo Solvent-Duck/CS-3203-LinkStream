@@ -69,7 +69,9 @@ const dbConfig = defineConfig({
       client: 'better-sqlite3',
 
       connection: {
-        filename: app.tmpPath('db.sqlite3'),
+        // Tests get their own file: functional tests delete every row, which
+        // would otherwise wipe local development data.
+        filename: app.tmpPath(app.inTest ? 'db.test.sqlite3' : 'db.sqlite3'),
       },
 
       /**

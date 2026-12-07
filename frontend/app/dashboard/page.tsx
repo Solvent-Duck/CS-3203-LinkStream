@@ -14,11 +14,11 @@ import {
   ApiError,
   API_BASE,
 } from "@/app/lib/api";
+import { loginUrlForCurrentPage } from "@/app/lib/next-path";
 import { cleanUserText } from "@/app/lib/safe-text";
 import LabelSuggestions from "@/app/components/LabelSuggestions";
 import LabelErrors from "@/app/components/LabelErrors";
 import { labelErrors, parseLabels } from "@/app/lib/custom-labels";
-import { parse } from "path";
 
 export default function LinkDashboard() {
   const { user, loading: authLoading, logout } = useAuth();
@@ -31,6 +31,8 @@ export default function LinkDashboard() {
   const [showBrowserTip, setShowBrowserTip] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  // Set when an unknown go/ shortcut redirected here (?search=...&notFound=true).
+  const [missingSlug, setMissingSlug] = useState<string | null>(null);
 
   // Create form state
   const [newSlug, setNewSlug] = useState("");
@@ -49,9 +51,28 @@ export default function LinkDashboard() {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push("/login");
+      router.push(loginUrlForCurrentPage());
     }
   }, [authLoading, user, router]);
+
+  // Read the redirect fallback query once on load. window.location is used
+  // instead of useSearchParams so the page can stay statically rendered.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const slug = cleanUserText(params.get("search") ?? "", 64);
+    if (!slug) return;
+    queueMicrotask(() => {
+      setSearch(slug);
+      if (params.get("notFound") === "true") setMissingSlug(slug);
+    });
+  }, []);
+
+  function createMissingShortcut() {
+    if (!missingSlug) return;
+    setNewSlug(missingSlug);
+    setShowCreate(true);
+    setMissingSlug(null);
+  }
 
   const resourceSearch = useCallback(async (query?: string) => {
     setLoading(true);
@@ -167,8 +188,9 @@ export default function LinkDashboard() {
     try {
       await deleteLink(id);
       setLinks((prev) => prev.filter((l) => l.id !== id));
-    } catch {
-      setError("Failed to delete link");
+    } catch (err) {
+      const data = err instanceof ApiError ? (err.data as { error?: string }) : null;
+      setError(data?.error || "Failed to delete link");
     }
   }
 
@@ -198,8 +220,11 @@ export default function LinkDashboard() {
         slug: editSlug,
         destinationUrl: editUrl,
         title: editTitle,
-        description: editDescription || undefined,
-        tags: parseLabels(editTags),
+        // An empty string clears the description on the server.
+        description: editDescription,
+        tags: editTags
+          ? editTags.split(",").map((tag) => tag.trim().toLowerCase())
+          : [],
       });
       setLinks((previous) =>
         previous.map((link) => (link.id === updatedLink.id ? updatedLink : link))
@@ -271,7 +296,7 @@ export default function LinkDashboard() {
               setShowCreate(!showCreate);
             }}
           >
-            {showCreate ? "Cancel" : "&#xFF0B; New link"}
+            {showCreate ? "Cancel" : "\uFF0B New link"}
           </button>
         </div>
 
@@ -374,7 +399,7 @@ export default function LinkDashboard() {
                       value={newSlug}
                       onChange={(e) => setNewSlug(e.target.value)}
                       placeholder="your-shortcut"
-                      pattern="[a-zA-Z0-9\-_/]+"
+                      pattern="[a-zA-Z0-9_\/\-]+"
                       required
                     />
                   </div>
@@ -446,7 +471,7 @@ export default function LinkDashboard() {
                   <label htmlFor="edit-slug">Shortcut slug</label>
                   <div className="shortcut-field">
                     <span>go/</span>
-                    <input id="edit-slug" type="text" value={editSlug} onChange={(e) => setEditSlug(e.target.value)} pattern="[a-zA-Z0-9\-_/]+" required />
+                    <input id="edit-slug" type="text" value={editSlug} onChange={(e) => setEditSlug(e.target.value)} pattern="[a-zA-Z0-9_\/\-]+" required />
                   </div>
                 </div>
                 <div>
@@ -476,6 +501,21 @@ export default function LinkDashboard() {
                 Cancel
               </button>
             </form>
+          </div>
+        )}
+
+        {missingSlug && (
+          <div className="browser-tip-card missing-shortcut" role="status">
+            <span className="browser-tip-title">
+              <code>go/{missingSlug}</code> doesn&apos;t exist yet.
+            </span>
+            <button
+              type="button"
+              className="browser-tip-toggle"
+              onClick={createMissingShortcut}
+            >
+              Create it
+            </button>
           </div>
         )}
 
@@ -574,20 +614,24 @@ export default function LinkDashboard() {
                         </div>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      className="link-edit"
-                      onClick={() => startEditing(link)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="link-delete"
-                      onClick={() => handleDelete(link.id)}
-                      title="Delete link"
-                    >
-                      &times;
-                    </button>
+                    {link.userId === user.id && (
+                      <>
+                        <button
+                          type="button"
+                          className="link-edit"
+                          onClick={() => startEditing(link)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="link-delete"
+                          onClick={() => handleDelete(link.id)}
+                          title="Delete link"
+                        >
+                          &times;
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               );

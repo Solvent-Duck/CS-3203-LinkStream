@@ -32,4 +32,3 @@ export const tagNameSchema = () =>
 // CWE-770: rejects duplicate labels and lists longer than MAX_TAGS_PER_LINK
 export const tagListSchema = () =>
   vine.array(tagNameSchema()).distinct().maxLength(MAX_TAGS_PER_LINK)
-

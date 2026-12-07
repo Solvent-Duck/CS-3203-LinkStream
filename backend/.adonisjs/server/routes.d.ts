@@ -16,6 +16,7 @@ export type ScannedRoutes = {
     'tags.index': { paramsTuple?: []; params?: {} }
     'redirects.resolve_scoped': { paramsTuple: [ParamValue,ParamValue]; params: {'teamSlug': ParamValue,'linkSlug': ParamValue} }
     'redirects.resolve_global': { paramsTuple: [ParamValue]; params: {'linkSlug': ParamValue} }
+    'redirects.resolve_path': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   GET: {
     'profile.profile.show': { paramsTuple?: []; params?: {} }
@@ -24,6 +25,7 @@ export type ScannedRoutes = {
     'tags.index': { paramsTuple?: []; params?: {} }
     'redirects.resolve_scoped': { paramsTuple: [ParamValue,ParamValue]; params: {'teamSlug': ParamValue,'linkSlug': ParamValue} }
     'redirects.resolve_global': { paramsTuple: [ParamValue]; params: {'linkSlug': ParamValue} }
+    'redirects.resolve_path': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   HEAD: {
     'profile.profile.show': { paramsTuple?: []; params?: {} }
@@ -32,6 +34,7 @@ export type ScannedRoutes = {
     'tags.index': { paramsTuple?: []; params?: {} }
     'redirects.resolve_scoped': { paramsTuple: [ParamValue,ParamValue]; params: {'teamSlug': ParamValue,'linkSlug': ParamValue} }
     'redirects.resolve_global': { paramsTuple: [ParamValue]; params: {'linkSlug': ParamValue} }
+    'redirects.resolve_path': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   POST: {
     'auth.new_account.store': { paramsTuple?: []; params?: {} }

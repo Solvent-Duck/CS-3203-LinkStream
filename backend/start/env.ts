@@ -44,4 +44,8 @@ export default await Env.create(new URL('../', import.meta.url), {
    * https://project-wwc99.vercel.app is always allowed in addition to this list.
    */
   CORS_ORIGIN: Env.schema.string.optional(),
+
+  // Web portal that unknown go/ shortcuts fall back to.
+  // Defaults to http://localhost:3000, or the Vercel app in production.
+  FRONTEND_URL: Env.schema.string.optional({ format: 'url', tld: false }),
 })

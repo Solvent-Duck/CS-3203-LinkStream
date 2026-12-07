@@ -55,6 +55,44 @@ describe("LinkDashboard", () => {
   });
 
   afterEach(cleanup);
+  
+  it("suggests my existing labels while typing and fills one in", async () => {
+    api.getLinks.mockResolvedValue([]);
+    api.getMyTags.mockResolvedValue([
+      { id: 1, name: "kubernetes", linkCount: 3 },
+      { id: 2, name: "planning", linkCount: 1 },
+    ]);
+
+    render(<LinkDashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: /new link/i }));
+    await waitFor(() => expect(api.getMyTags).toHaveBeenCalled());
+
+    const input = screen.getByLabelText("Custom Labels (comma separated)") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "planning, ku" } });
+    fireEvent.click(await screen.findByRole("button", { name: "kubernetes" }));
+
+    expect(input.value).toBe("planning, kubernetes, ");
+  });
+
+  it("shows label errors while typing and blocks Create link", async () => {
+    api.getLinks.mockResolvedValue([]);
+
+    render(<LinkDashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: /new link/i }));
+    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
+      target: { value: "a, planning" },
+    });
+
+    expect(screen.getByRole("alert").textContent).toContain('"a" is too short');
+    expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
+      target: { value: "ab, planning" },
+    });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(false);
+  });
 
   it("creates, displays, and edits a dashboard link", async () => {
     let links: Link[] = [];
@@ -111,46 +149,55 @@ describe("LinkDashboard", () => {
     await waitFor(() => expect(screen.queryByText("Product roadmap")).toBeNull());
   });
 
-  it("suggests my existing labels while typing and fills one in", async () => 
-  {
-    api.getLinks.mockResolvedValue([]);
-    api.getMyTags.mockResolvedValue([
-      { id: 1, name: "kubernetes", linkCount: 3},
-      { id: 2, name: "planning", linkCount: 1},
-    ]);
+  it("shows Edit and Delete only on the signed-in user's own links", async () => {
+    const otherLink: Link = { ...createdLink, id: 8, slug: "someone-else", title: "Not mine", userId: 2 };
+    api.getLinks.mockResolvedValue([createdLink, otherLink]);
 
     render(<LinkDashboard />);
-    fireEvent.click(await screen.findByRole("button", { name: /new link/i
-    }));
+    await screen.findByText("Not mine");
 
-    await waitFor(() => expect(api.getMyTags).toHaveBeenCalled());
-
-    const input = screen.getByLabelText("Custom Labels (comma separated)") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "planning, ku" } });
-    fireEvent.click(await screen.findByRole("button", { name: "kubernetes" 
-    }));
-    
-    expect(input.value).toBe("planning, kubernetes, ");
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+    expect(screen.getAllByTitle("Delete link")).toHaveLength(1);
   });
 
-    it("shows label errors while typing and blocks Create link", async () => {
+  it("sends an empty description so the server clears it", async () => {
+    let links: Link[] = [createdLink];
+    api.getLinks.mockImplementation(async () => links);
+    api.updateLink.mockImplementation(async () => {
+      links = [{ ...createdLink, description: null }];
+      return links[0];
+    });
+
+    render(<LinkDashboard />);
+    await screen.findByText("Quarterly priorities");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Description (optional)"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(screen.queryByText("Quarterly priorities")).toBeNull());
+    expect(api.updateLink).toHaveBeenCalledWith(7, expect.objectContaining({ description: "" }));
+  });
+
+  it("offers to create an unknown shortcut after a not-found redirect", async () => {
+    window.history.replaceState(null, "", "/dashboard?search=new-docs&notFound=true");
     api.getLinks.mockResolvedValue([]);
 
     render(<LinkDashboard />);
-    fireEvent.click(await screen.findByRole("button", { name: /new link/i }));
-    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
-      target: { value: "a, planning" },
-    });
+    await screen.findByText(/doesn.t exist yet/);
+    expect((screen.getByLabelText("Resource Search") as HTMLInputElement).value).toBe("new-docs");
 
-    expect(screen.getByRole("alert").textContent).toContain('"a" is too short');
-    expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Create it" }));
+    expect((screen.getByLabelText("Shortcut slug") as HTMLInputElement).value).toBe("new-docs");
+    window.history.replaceState(null, "", "/");
+  });
 
-    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
-      target: { value: "ab, planning" },
-    });
+  it("labels the new link button with a plus sign, not an HTML entity", async () => {
+    api.getLinks.mockResolvedValue([]);
+    render(<LinkDashboard />);
 
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect((screen.getByRole("button", { name: "Create link" }) as HTMLButtonElement).disabled).toBe(false);
+    const button = await screen.findByRole("button", { name: /new link/i });
+    expect(button.textContent).toBe("\uFF0B New link");
   });
 
   it("renders script-shaped link content as safe text instead of HTML", async () => {

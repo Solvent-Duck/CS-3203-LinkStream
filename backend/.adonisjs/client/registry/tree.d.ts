@@ -31,5 +31,6 @@ export interface ApiDefinition {
   redirects: {
     resolveScoped: typeof routes['redirects.resolve_scoped']
     resolveGlobal: typeof routes['redirects.resolve_global']
+    resolvePath: typeof routes['redirects.resolve_path']
   }
 }

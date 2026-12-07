@@ -76,7 +76,6 @@ test.group('CustomLabels / list my labels', (group) => {
   })
 })
 
-
 test.group('CustomLabels / label rules', (group) => {
   isolateDatabase(group)
 

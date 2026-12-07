@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import Link from '#models/link'
+import TeamMember from '#models/team_member'
 import vine from '@vinejs/vine'
 import { tagListSchema } from '#validators/tag'
 import { destinationUrlSchema, linkSlugSchema, linkTitleSchema } from '#validators/link'
@@ -10,6 +11,8 @@ import {
   resolveTagIds,
   SlugConflictError,
 } from '#services/link_service'
+
+const NOT_OWNER_MESSAGE = 'You can only change shortcuts you created.'
 
 export default class LinksController {
   /**
@@ -65,6 +68,17 @@ export default class LinksController {
     const payload = await request.validateUsing(validator)
     const user = auth.getUserOrFail()
 
+    if (payload.teamId !== undefined) {
+      const membership = await TeamMember.query()
+        .where('team_id', payload.teamId)
+        .where('user_id', user.id)
+        .first()
+
+      if (!membership) {
+        return response.forbidden({ error: 'You are not a member of this team.' })
+      }
+    }
+
     let link
     try {
       link = await createLink({ ...payload, userId: user.id })
@@ -103,13 +117,14 @@ export default class LinksController {
    * PATCH /api/v1/links/:id
    * Updates shortcut metadata and replaces tags when supplied.
    */
-  async update({ params, request, response }: HttpContext) {
+  async update({ params, request, response, auth }: HttpContext) {
     const validator = vine.compile(
       vine.object({
         slug: linkSlugSchema().optional(),
         destinationUrl: destinationUrlSchema().optional(),
         title: linkTitleSchema().optional(),
-        description: vine.string().trim().optional(),
+        // null (an empty string after body parsing) clears the description.
+        description: vine.string().trim().nullable().optional(),
         tags: tagListSchema().optional(),
       })
     )
@@ -119,6 +134,10 @@ export default class LinksController {
 
     if (!link) {
       return response.notFound({ error: 'Link not found' })
+    }
+
+    if (link.userId !== auth.getUserOrFail().id) {
+      return response.forbidden({ error: NOT_OWNER_MESSAGE })
     }
 
     if (payload.slug && payload.slug !== link.slug) {
@@ -154,10 +173,14 @@ export default class LinksController {
    * DELETE /api/v1/links/:id
    * Soft deletes a shortcut
    */
-  async destroy({ params, response }: HttpContext) {
-    const link = await Link.find(params.id)
+  async destroy({ params, response, auth }: HttpContext) {
+    const link = await Link.query().where('id', params.id).whereNull('deleted_at').first()
     if (!link) {
       return response.notFound({ error: 'Link not found' })
+    }
+
+    if (link.userId !== auth.getUserOrFail().id) {
+      return response.forbidden({ error: NOT_OWNER_MESSAGE })
     }
 
     await link.merge({ deletedAt: DateTime.now(), isActive: false }).save()

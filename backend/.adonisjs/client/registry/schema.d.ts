@@ -151,4 +151,16 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/redirects_controller').default['resolveGlobal']>>>
     }
   }
+  'redirects.resolve_path': {
+    methods: ["GET","HEAD"]
+    pattern: '/go/*'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { '*': ParamValue[] }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/redirects_controller').default['resolvePath']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/redirects_controller').default['resolvePath']>>>
+    }
+  }
 }

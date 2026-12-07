@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
 import { ApiError } from "@/app/lib/api";
+import { safeNextPath } from "@/app/lib/next-path";
 
 export default function SignupPage() {
   const { signup } = useAuth();
@@ -28,7 +29,7 @@ export default function SignupPage() {
     setSubmitting(true);
     try {
       await signup(fullName, email, password, passwordConfirmation);
-      router.push("/dashboard");
+      router.push(safeNextPath());
     } catch (err) {
       if (err instanceof ApiError) {
         const data = err.data as { errors?: { message: string }[] };
