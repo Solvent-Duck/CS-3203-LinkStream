@@ -222,9 +222,9 @@ export default function LinkDashboard() {
         title: editTitle,
         // An empty string clears the description on the server.
         description: editDescription,
-        tags: editTags
-          ? editTags.split(",").map((tag) => tag.trim().toLowerCase())
-          : [],
+        // Same parsing as the create form: skips the empty entry a trailing
+        // comma leaves (picking a suggestion adds one). Empty input clears labels.
+        tags: parseLabels(editTags),
       });
       setLinks((previous) =>
         previous.map((link) => (link.id === updatedLink.id ? updatedLink : link))

@@ -74,6 +74,30 @@ describe("LinkDashboard", () => {
     expect(input.value).toBe("planning, kubernetes, ");
   });
 
+  it("saves an edit after picking a suggested label", async () => {
+    api.getLinks.mockResolvedValue([createdLink]);
+    api.getMyTags.mockResolvedValue([{ id: 3, name: "kubernetes", linkCount: 1 }]);
+    api.updateLink.mockResolvedValue(createdLink);
+
+    render(<LinkDashboard />);
+    await screen.findByText("Product roadmap");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Custom Labels (comma separated)"), {
+      target: { value: "planning, ku" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "kubernetes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    // The suggestion leaves a trailing comma; it must not become an empty label.
+    await waitFor(() =>
+      expect(api.updateLink).toHaveBeenCalledWith(
+        7,
+        expect.objectContaining({ tags: ["planning", "kubernetes"] })
+      )
+    );
+  });
+
   it("shows label errors while typing and blocks Create link", async () => {
     api.getLinks.mockResolvedValue([]);
 
